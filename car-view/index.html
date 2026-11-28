@@ -3,22 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#06090b">
 <title>내 차 시점 거리뷰</title>
 <style>
 /*
-VOICE  차 안에 앉아 앞유리로 보는 느낌. 조용하고 어두운 계기판.
-IDEA   앞유리 + 대시보드 HUD
-PICTURE 화면 전체가 거리뷰, 위아래 어두운 비네팅, 하단 계기판
-COLOUR 검정 계기판, 흰 글자, 앰버 대신 시안 하나
-LAYOUT 풀스크린 뷰 + 하단 HUD + 설정 시트
+VOICE  차 안에 앉아 앞유리로 보는 느낌. 어두운 계기판, 군더더기 없음.
+IDEA   앞유리 + 대시보드 HUD, 처음엔 "어떤 차와 연결할까요?" 한 가지 질문
+PICTURE 화면 전체가 로드뷰, 위아래 비네팅, 하단 계기판
+COLOUR 검정 계기판, 흰 글자, 시안 하나
+LAYOUT 풀스크린 뷰 + 하단 HUD + 연결 선택 시트
 */
-:root{--ink:#f3f5f7;--dim:#9aa4ad;--acc:#4fd1e8;--panel:#0d1114;--line:#263038}
+:root{--ink:#f3f5f7;--dim:#9aa4ad;--acc:#4fd1e8;--panel:#0b0f12;--card:#12181c;--line:#243038}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:#000;color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow:hidden}
-#view{position:fixed;inset:0;background:#111}
-.empty{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--dim)}
-.shade{position:fixed;inset:0;pointer-events:none;
- background:linear-gradient(#000c,transparent 14%,transparent 70%,#000e 100%),radial-gradient(ellipse at 50% 45%,transparent 55%,#0008 100%)}
+#view{position:fixed;inset:0;background:#0b0e10}
+.shade{position:fixed;inset:0;pointer-events:none;background:linear-gradient(#000c,transparent 14%,transparent 70%,#000e),radial-gradient(ellipse at 50% 45%,transparent 55%,#0008)}
 .hud{position:fixed;left:0;right:0;bottom:0;padding:12px max(16px,env(safe-area-inset-left)) calc(14px + env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:16px;pointer-events:none}
 .spd{font-size:clamp(40px,10vw,64px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 .spd small{font-size:14px;color:var(--dim);font-weight:500;margin-left:4px}
@@ -26,31 +25,43 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font:16px/1.5 sy
 .dir svg{width:34px;height:34px}
 .st{flex:1;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .st b{color:var(--acc);font-weight:600}
-.top{position:fixed;top:calc(10px + env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));display:flex;gap:8px}
-button{font:inherit;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:#0d1114cc;color:var(--ink);cursor:pointer}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-button.pri{background:var(--acc);color:#001318;border-color:var(--acc);font-weight:700}
-.sheet{position:fixed;inset:auto 0 0 0;max-height:92%;overflow:auto;background:var(--panel);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:20px max(20px,env(safe-area-inset-left)) calc(20px + env(safe-area-inset-bottom));display:none}
+.top{position:fixed;top:calc(10px + env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:center;gap:8px}
+.chip{display:flex;align-items:center;gap:8px;padding:0 14px;min-height:40px;border-radius:999px;background:#0b0f12cc;border:1px solid var(--line);font-size:14px}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--dim)}.chip i.on{background:#3ddc84}
+button{font:inherit;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:#0b0f12cc;color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.sheet{position:fixed;inset:0;overflow:auto;background:var(--panel);padding:calc(28px + env(safe-area-inset-top)) max(20px,env(safe-area-inset-left)) calc(28px + env(safe-area-inset-bottom));display:none}
 .sheet.on{display:block}
-.sheet h2{margin:0 0 4px;font-size:20px}
-.sheet p{margin:0 0 14px;color:var(--dim);font-size:14px}
-label{display:block;font-size:14px;color:var(--dim);margin:14px 0 6px}
-input,select{width:100%;font:16px/1.4 inherit;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#060809;color:var(--ink)}
-.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.seg.two{grid-template-columns:repeat(2,minmax(0,1fr))}
-.seg button{padding:0 8px}.seg button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
-.row{display:flex;gap:8px;margin-top:20px;flex-wrap:wrap}.row button{flex:1}
-code{color:var(--acc);overflow-wrap:anywhere;font-size:13px}
-.hint{font-size:13px;color:var(--dim);margin-top:6px}
+.wrap{max-width:560px;margin:0 auto}
+h1{font-size:clamp(26px,6vw,34px);line-height:1.15;margin:0 0 8px;text-wrap:balance}
+.lead{color:var(--dim);margin:0 0 24px}
+.opts{display:grid;gap:10px}
+.opt{display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:14px;text-align:left;padding:14px 16px;min-height:76px;background:var(--card);border-radius:16px}
+.opt:hover{border-color:#3a4a55}
+.opt svg{width:48px;height:48px}
+.opt b{display:block;font-size:17px}
+.opt span{display:block;font-size:13px;color:var(--dim)}
+.tag{font-size:12px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
+.tag.go{border-color:var(--acc);color:var(--acc)}
+.opt[disabled]{opacity:.55;cursor:default}
+.sec{margin:28px 0 10px;font-size:14px;color:var(--dim)}
+.note{margin-top:14px;padding:14px 16px;border-radius:14px;background:#0f1519;border:1px solid var(--line);font-size:14px;color:var(--dim);display:none}
+.note.on{display:block}
+.note b{color:var(--ink)}
+details{margin-top:24px;color:var(--dim);font-size:14px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+input{width:100%;font:16px/1.4 inherit;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#060809;color:var(--ink);margin:8px 0}
+code{color:var(--acc);font-size:13px;overflow-wrap:anywhere}
+.foot{margin-top:28px;font-size:12px;color:#6f7a83}
 </style>
 </head>
 <body>
 <div id="view"></div>
-<div class="empty" id="empty">설정에서 지도 키와 위치 소스를 고르면<br>차 앞유리 시점 거리뷰가 시작됩니다.</div>
 <div class="shade"></div>
 
 <div class="top">
-  <button id="btnSet" aria-label="설정">설정</button>
+  <div class="chip"><i id="dot"></i><span id="srcName">연결 안 됨</span></div>
+  <button id="btnConn">연결 변경</button>
 </div>
 
 <div class="hud">
@@ -64,238 +75,203 @@ code{color:var(--acc);overflow-wrap:anywhere;font-size:13px}
   <div class="st" id="st">대기 중</div>
 </div>
 
-<section class="sheet" id="sheet" aria-label="설정">
-  <h2>내 차 시점 거리뷰</h2>
-  <p>차 위치를 받아 가장 가까운 거리뷰 사진을 불러오고, 진행 방향을 앞으로 돌려 보여줍니다.</p>
+<section class="sheet" id="sheet" aria-label="연결 선택">
+ <div class="wrap">
+  <h1>어떤 차와 연결할까요?</h1>
+  <p class="lead">연결하면 차가 달리는 방향을 앞으로 해서, 차 안에 앉아 앞유리로 보는 것처럼 거리 풍경을 보여드려요.</p>
 
-  <label>거리뷰 제공자</label>
-  <div class="seg two" id="segProv">
-    <button data-v="kakao">카카오 로드뷰</button>
-    <button data-v="google">구글 스트리트뷰</button>
+  <div class="opts">
+    <button class="opt" data-src="gps">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="13" y="4" width="22" height="40" rx="5" fill="#1d2a31"/><rect x="16" y="9" width="16" height="27" rx="2" fill="#4fd1e8" opacity=".85"/><circle cx="24" cy="40" r="1.8" fill="#9aa4ad"/></svg>
+      <div><b>차에 둔 이 휴대폰</b><span>거치대에 둔 폰의 GPS로 따라가요. 모든 차에서 바로 돼요.</span></div>
+      <em class="tag go">바로 사용</em>
+    </button>
+    <button class="opt" data-src="demo">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 34 Q16 10 24 24 T42 14" fill="none" stroke="#4fd1e8" stroke-width="3" stroke-linecap="round"/><circle cx="42" cy="14" r="4" fill="#f3f5f7"/></svg>
+      <div><b>먼저 둘러보기</b><span>광화문 → 시청 → 숭례문을 가상으로 달려봐요.</span></div>
+      <em class="tag">체험</em>
+    </button>
   </div>
-  <div class="hint" id="provHint"></div>
 
-  <label for="key">API 키</label>
-  <input id="key" autocomplete="off" spellcheck="false" placeholder="JavaScript 키 붙여넣기">
-  <div class="hint">이 페이지 주소 <code id="origin"></code> 를 키 설정의 허용 도메인에 등록하세요.</div>
-
-  <label>위치 소스</label>
-  <div class="seg" id="segSrc">
-    <button data-v="gps">폰 GPS</button>
-    <button data-v="demo">데모 주행</button>
-    <button data-v="poll">서버 URL</button>
+  <div class="sec">자동차 계정으로 연결</div>
+  <div class="opts">
+    <button class="opt" data-soon="benz">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="18" fill="none" stroke="#c9d1d6" stroke-width="2.5"/><path d="M24 7 L26.5 25 L24 24 L21.5 25 Z M24 24 L39 33 L37 35 L24 26 Z M24 24 L9 33 L11 35 L24 26 Z" fill="#c9d1d6"/></svg>
+      <div><b>메르세데스-벤츠</b><span>Mercedes me 계정으로 차량 위치 연결</span></div>
+      <em class="tag">준비 중</em>
+    </button>
+    <button class="opt" data-soon="hmg">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="24" rx="19" ry="12" fill="none" stroke="#c9d1d6" stroke-width="2.5"/><path d="M15 31 C20 18 26 16 33 17" fill="none" stroke="#c9d1d6" stroke-width="2.5"/></svg>
+      <div><b>현대 · 기아 · 제네시스</b><span>블루링크 · 기아 커넥트 · 제네시스 커넥티드</span></div>
+      <em class="tag">준비 중</em>
+    </button>
+    <button class="opt" data-soon="tesla">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 12 Q24 6 40 12 L37 15 Q24 11 11 15 Z M24 14 L24 42" fill="none" stroke="#c9d1d6" stroke-width="3" stroke-linecap="round"/></svg>
+      <div><b>테슬라</b><span>테슬라 계정으로 차량 위치 연결</span></div>
+      <em class="tag">준비 중</em>
+    </button>
   </div>
-  <div class="hint" id="srcHint"></div>
 
-  <div id="pollBox">
-    <label for="pollUrl">위치 JSON 주소</label>
+  <div class="sec">차에 단 기기로 연결</div>
+  <div class="opts">
+    <button class="opt" data-soon="tracker">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="10" y="16" width="28" height="20" rx="4" fill="#1d2a31" stroke="#c9d1d6" stroke-width="2"/><path d="M17 12 Q24 6 31 12 M20 15 Q24 11 28 15" fill="none" stroke="#4fd1e8" stroke-width="2" stroke-linecap="round"/><circle cx="24" cy="26" r="3" fill="#4fd1e8"/></svg>
+      <div><b>GPS 트래커 · OBD 단말기 등록</b><span>기기 번호를 등록하면 몇 초마다 위치를 받아와요.</span></div>
+      <em class="tag">준비 중</em>
+    </button>
+  </div>
+
+  <div class="note" id="note"></div>
+
+  <details>
+    <summary>개발자용: 내 서버 위치 주소로 연결</summary>
+    <p>아래 형식의 JSON을 주는 주소(CORS 허용)를 넣으면 2초마다 받아옵니다.<br><code>{"lat":37.57,"lng":126.97,"heading":90,"speed":12.5}</code></p>
     <input id="pollUrl" inputmode="url" placeholder="https://내서버/car/location">
-    <div class="hint">응답 형식: <code>{"lat":37.57,"lng":126.97,"heading":90,"speed":12.5}</code> (heading·speed 선택, speed는 m/s). CORS 허용 필요.</div>
-  </div>
+    <button id="btnPoll">이 주소로 연결</button>
+  </details>
 
-  <div class="row">
-    <button id="btnClose">닫기</button>
-    <button class="pri" id="btnStart">시작</button>
-  </div>
+  <p class="foot">위치 정보는 이 기기 안에서만 쓰이고 어디에도 저장·전송하지 않아요. 운전 중에는 화면을 보지 마세요. 로드뷰 © Kakao</p>
+ </div>
 </section>
 
 <script>
 {
+const KAKAO_KEY = '8ed061c9e001735d5ead148aa713101c';
 const $ = id => document.getElementById(id);
 const store = {
-  get(k, d){ try{ return localStorage.getItem('cv_'+k) ?? d }catch(e){ return d } },
-  set(k, v){ try{ localStorage.setItem('cv_'+k, v) }catch(e){} }
-};
-const cfg = {
-  prov: store.get('prov','kakao'),
-  src: store.get('src','demo'),
-  key: store.get('key_'+store.get('prov','kakao'),''),
-  poll: store.get('poll','')
+  get(k,d){ try{ return localStorage.getItem('cv_'+k) ?? d }catch(e){ return d } },
+  set(k,v){ try{ localStorage.setItem('cv_'+k,v) }catch(e){} }
 };
 
-/* ---------- geo math ---------- */
-const R = 6371000, rad = d => d*Math.PI/180, deg = r => r*180/Math.PI;
-function dist(a,b){
-  const dLat=rad(b.lat-a.lat), dLng=rad(b.lng-a.lng);
-  const h=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLng/2)**2;
-  return 2*R*Math.asin(Math.sqrt(h));
-}
-function bearing(a,b){
-  const y=Math.sin(rad(b.lng-a.lng))*Math.cos(rad(b.lat));
-  const x=Math.cos(rad(a.lat))*Math.sin(rad(b.lat))-Math.sin(rad(a.lat))*Math.cos(rad(b.lat))*Math.cos(rad(b.lng-a.lng));
-  return (deg(Math.atan2(y,x))+360)%360;
-}
-const angDiff = (a,b) => ((b-a+540)%360)-180;
-const compass = h => ['북','북동','동','남동','남','남서','서','북서'][Math.round(h/45)%8];
+/* ---------- geo ---------- */
+const R=6371000, rad=d=>d*Math.PI/180, deg=r=>r*180/Math.PI;
+function dist(a,b){ const dLat=rad(b.lat-a.lat), dLng=rad(b.lng-a.lng); const h=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLng/2)**2; return 2*R*Math.asin(Math.sqrt(h)) }
+function bearing(a,b){ const y=Math.sin(rad(b.lng-a.lng))*Math.cos(rad(b.lat)); const x=Math.cos(rad(a.lat))*Math.sin(rad(b.lat))-Math.sin(rad(a.lat))*Math.cos(rad(b.lat))*Math.cos(rad(b.lng-a.lng)); return (deg(Math.atan2(y,x))+360)%360 }
+const angDiff=(a,b)=>((b-a+540)%360)-180;
+const compass=h=>['북','북동','동','남동','남','남서','서','북서'][Math.round(h/45)%8];
 
-/* ---------- UI ---------- */
-const status = (msg, strong) => { $('st').innerHTML = ''; if(strong){ const b=document.createElement('b'); b.textContent=strong+' '; $('st').append(b) } $('st').append(document.createTextNode(msg)) };
-function seg(id, val, cb){
-  const box=$(id);
-  const paint=v=>box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.v===v));
-  paint(val);
-  box.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; paint(b.dataset.v); cb(b.dataset.v) });
-}
-const provHints = {
-  kakao:'국내 커버리지가 넓습니다. developers.kakao.com → 앱 → JavaScript 키, 플랫폼 > Web 에 도메인 등록.',
-  google:'Google Cloud에서 Maps JavaScript API 사용 설정 후 키 발급. 파노라마 로드마다 과금될 수 있습니다.'
+/* ---------- UI helpers ---------- */
+function status(msg,strong){ const el=$('st'); el.textContent=''; if(strong){ const b=document.createElement('b'); b.textContent=strong+' '; el.append(b) } el.append(document.createTextNode(msg)) }
+const names={gps:'이 휴대폰 GPS',demo:'둘러보기',poll:'내 서버'};
+function setChip(src,on){ $('srcName').textContent=names[src]||'연결 안 됨'; $('dot').classList.toggle('on',!!on) }
+const openSheet=()=>$('sheet').classList.add('on');
+const closeSheet=()=>$('sheet').classList.remove('on');
+
+const soon={
+  benz:'<b>메르세데스-벤츠</b> — 벤츠의 차량 데이터 API는 현재 유럽·미국 중심의 사업자 제휴 방식이라, 국내 Mercedes me 계정으로 바로 연결하기 어려워요. 지금은 <b>차에 둔 이 휴대폰</b>으로 연결해 주세요.',
+  hmg:'<b>현대 · 기아 · 제네시스</b> — 차량 계정 연결을 준비하고 있어요. 지금은 <b>차에 둔 이 휴대폰</b>으로 연결해 주세요.',
+  tesla:'<b>테슬라</b> — 차량 계정 연결을 준비하고 있어요. 지금은 <b>차에 둔 이 휴대폰</b>으로 연결해 주세요.',
+  tracker:'<b>GPS 트래커</b> — 기기 등록과 위치 수신 서버를 준비하고 있어요. 지금은 <b>차에 둔 이 휴대폰</b>으로 연결해 주세요.'
 };
-const srcHints = {
-  gps:'차 안에 둔 폰으로 이 페이지를 열어 실제 위치·진행 방향을 사용합니다. HTTPS 주소에서만 동작합니다.',
-  demo:'광화문 → 시청 → 숭례문 구간을 시속 30km로 가상 주행합니다.',
-  poll:'차량 텔레매틱스나 내 서버가 주는 위치를 2초마다 받아옵니다.'
-};
-function refreshSheet(){
-  $('provHint').textContent = provHints[cfg.prov];
-  $('srcHint').textContent = srcHints[cfg.src];
-  $('pollBox').style.display = cfg.src==='poll' ? 'block' : 'none';
+
+/* ---------- Kakao Roadview ---------- */
+let viewer=null;
+function loadKakao(){
+  return new Promise((ok,no)=>{
+    const s=document.createElement('script');
+    s.src='https://dapi.kakao.com/v2/maps/sdk.js?appkey='+KAKAO_KEY+'&autoload=false';
+    s.onload=()=>kakao.maps.load(ok); s.onerror=()=>no(new Error('sdk'));
+    document.head.append(s);
+  });
 }
-seg('segProv', cfg.prov, v=>{ cfg.prov=v; $('key').value=store.get('key_'+v,''); refreshSheet() });
-seg('segSrc', cfg.src, v=>{ cfg.src=v; refreshSheet() });
-$('key').value = cfg.key; $('pollUrl').value = cfg.poll; $('origin').textContent = location.origin;
-refreshSheet();
-$('btnSet').onclick = () => $('sheet').classList.add('on');
-$('btnClose').onclick = () => $('sheet').classList.remove('on');
-
-/* ---------- SDK loaders + viewer adapters ---------- */
-function loadScript(src){ return new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>no(new Error('SDK 로드 실패')); document.head.append(s) }) }
-
-async function makeKakao(key){
-  await loadScript('https://dapi.kakao.com/v2/maps/sdk.js?appkey='+encodeURIComponent(key)+'&autoload=false');
-  await new Promise(r=>kakao.maps.load(r));
-  const rv = new kakao.maps.Roadview($('view')), client = new kakao.maps.RoadviewClient();
+async function ensureViewer(){
+  if(viewer) return viewer;
+  status('지도 불러오는 중','준비');
+  await loadKakao();
+  const rv=new kakao.maps.Roadview($('view')), client=new kakao.maps.RoadviewClient();
   let cur=null, heading=0;
   kakao.maps.event.addListener(rv,'init',()=>rv.setViewpoint({pan:heading,tilt:0,zoom:0}));
-  return {
-    goTo(p, done){
-      const ll = new kakao.maps.LatLng(p.lat,p.lng);
-      client.getNearestPanoId(ll, 50, id=>{
-        if(id===null){ done(false); return }
-        if(id!==cur){ cur=id; rv.setPanoId(id, ll) }
-        done(true);
-      });
-    },
+  viewer={
+    goTo(p,done){ const ll=new kakao.maps.LatLng(p.lat,p.lng);
+      client.getNearestPanoId(ll,50,id=>{ if(id===null){ done(false); return } if(id!==cur){ cur=id; rv.setPanoId(id,ll) } done(true) }) },
     look(h){ heading=h; try{ rv.setViewpoint({pan:h,tilt:0,zoom:0}) }catch(e){} }
   };
-}
-
-async function makeGoogle(key){
-  await new Promise((ok,no)=>{ window.__gmReady=ok; loadScript('https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(key)+'&v=weekly&callback=__gmReady').catch(no) });
-  const pano = new google.maps.StreetViewPanorama($('view'),{
-    addressControl:false, linksControl:false, panControl:false, zoomControl:false,
-    fullscreenControl:false, motionTracking:false, motionTrackingControl:false,
-    showRoadLabels:false, clickToGo:false, disableDefaultUI:true
-  });
-  const svc = new google.maps.StreetViewService();
-  let cur=null, heading=0;
-  pano.addListener('pano_changed',()=>pano.setPov({heading,pitch:0}));
-  return {
-    goTo(p, done){
-      svc.getPanorama({location:p, radius:50, source:google.maps.StreetViewSource.OUTDOOR, preference:google.maps.StreetViewPreference.NEAREST})
-        .then(({data})=>{ const id=data.location.pano; if(id!==cur){ cur=id; pano.setPano(id) } done(true) })
-        .catch(()=>done(false));
-    },
-    look(h){ heading=h; pano.setPov({heading:h,pitch:0}) }
-  };
+  return viewer;
 }
 
 /* ---------- motion engine ---------- */
-let viewer=null, last=null, lastPano=null, lastPanoT=0, target=0, shown=0, speedKmh=0, stopSrc=()=>{};
-const PANO_STEP_M = 8, PANO_MIN_MS = 700;
-
+let last=null, lastPano=null, lastPanoT=0, target=0, shown=0, speedKmh=0, stopSrc=()=>{};
 function onFix(f){
-  const now = performance.now(), p = {lat:f.lat, lng:f.lng};
+  const now=performance.now(), p={lat:f.lat,lng:f.lng};
   if(last){
-    const d = dist(last.p, p), dt = (now-last.t)/1000;
-    const spd = Number.isFinite(f.speed) && f.speed>=0 ? f.speed : (dt>0 ? d/dt : 0);
-    speedKmh = speedKmh*0.6 + spd*3.6*0.4;
-    // 진행 방향: GPS heading이 믿을 만하면 사용, 아니면 이동 벡터로 계산. 정차 중엔 유지
-    if(Number.isFinite(f.heading) && spd>1) target = f.heading;
-    else if(d>3) target = bearing(last.p, p);
-    if(d<1 && spd<0.5) speedKmh = 0;
-  } else if(Number.isFinite(f.heading)) target = f.heading;
-  last = {p, t:now};
-
-  if(!lastPano || (dist(lastPano,p)>=PANO_STEP_M && now-lastPanoT>PANO_MIN_MS)){
-    lastPano = p; lastPanoT = now;
-    viewer.goTo(p, ok => ok ? status(p.lat.toFixed(5)+', '+p.lng.toFixed(5), '주행 중') : status('이 지점은 거리뷰가 없습니다','범위 밖'));
+    const d=dist(last.p,p), dt=(now-last.t)/1000;
+    const spd=Number.isFinite(f.speed)&&f.speed>=0 ? f.speed : (dt>0?d/dt:0);
+    speedKmh=speedKmh*0.6+spd*3.6*0.4;
+    if(Number.isFinite(f.heading)&&spd>1) target=f.heading;
+    else if(d>3) target=bearing(last.p,p);
+    if(d<1&&spd<0.5) speedKmh=0;
+  } else if(Number.isFinite(f.heading)) target=f.heading;
+  last={p,t:now};
+  if(!lastPano||(dist(lastPano,p)>=8&&now-lastPanoT>700)){
+    lastPano=p; lastPanoT=now;
+    viewer.goTo(p,ok=>ok?status(speedKmh>3?'주행 중':'정차 중','●'):status('이 근처는 로드뷰 사진이 없어요','범위 밖'));
   }
-  $('spd').textContent = Math.round(speedKmh);
+  $('spd').textContent=Math.round(speedKmh);
 }
-
-// 화면 회전은 부드럽게: 목표 방향으로 조금씩
 setInterval(()=>{
   if(!viewer) return;
-  const d = angDiff(shown, target);
-  if(Math.abs(d) < 0.5) return;
-  shown = (shown + d*0.25 + 360) % 360;
-  viewer.look(shown);
-  $('hdg').textContent = Math.round(shown)+'° '+compass(shown);
+  const d=angDiff(shown,target); if(Math.abs(d)<0.5) return;
+  shown=(shown+d*0.25+360)%360; viewer.look(shown);
+  $('hdg').textContent=Math.round(shown)+'° '+compass(shown);
   $('needle').setAttribute('transform','rotate('+shown.toFixed(1)+' 20 20)');
-}, 80);
+},80);
 
-/* ---------- location sources ---------- */
+/* ---------- sources ---------- */
 function startGps(){
-  if(!('geolocation' in navigator)){ status('이 브라우저는 위치를 지원하지 않습니다','오류'); return ()=>{} }
-  const id = navigator.geolocation.watchPosition(
-    pos=>onFix({lat:pos.coords.latitude, lng:pos.coords.longitude, heading:pos.coords.heading ?? NaN, speed:pos.coords.speed ?? NaN}),
-    err=>status(err.code===1 ? '위치 권한을 허용해 주세요' : '위치를 받지 못했습니다','GPS'),
-    {enableHighAccuracy:true, maximumAge:0, timeout:15000}
-  );
+  if(!('geolocation' in navigator)){ status('이 브라우저는 위치를 지원하지 않아요','오류'); return ()=>{} }
+  status('위치 권한을 허용해 주세요','GPS');
+  const id=navigator.geolocation.watchPosition(
+    pos=>{ setChip('gps',true); onFix({lat:pos.coords.latitude,lng:pos.coords.longitude,heading:pos.coords.heading??NaN,speed:pos.coords.speed??NaN}) },
+    err=>{ setChip('gps',false); status(err.code===1?'위치 권한이 꺼져 있어요. 브라우저 설정에서 허용해 주세요':'위치를 찾는 중이에요','GPS') },
+    {enableHighAccuracy:true,maximumAge:0,timeout:20000});
   return ()=>navigator.geolocation.clearWatch(id);
 }
-
 function startDemo(){
-  const route = [[37.5760,126.9769],[37.5712,126.9769],[37.5684,126.9772],[37.5665,126.9779],[37.5640,126.9768],[37.5612,126.9757],[37.5600,126.9752]].map(([lat,lng])=>({lat,lng}));
-  const v = 30/3.6; let seg=0, along=0;
-  const tick = ()=>{
-    along += v;
-    while(seg<route.length-1 && along>dist(route[seg],route[seg+1])){ along -= dist(route[seg],route[seg+1]); seg++ }
+  const route=[[37.5760,126.9769],[37.5712,126.9769],[37.5684,126.9772],[37.5665,126.9779],[37.5640,126.9768],[37.5612,126.9757],[37.5600,126.9752]].map(([lat,lng])=>({lat,lng}));
+  const v=30/3.6; let seg=0, along=0;
+  const tick=()=>{
+    along+=v;
+    while(seg<route.length-1&&along>dist(route[seg],route[seg+1])){ along-=dist(route[seg],route[seg+1]); seg++ }
     if(seg>=route.length-1){ seg=0; along=0; last=null; lastPano=null }
     const a=route[seg], b=route[seg+1], t=along/dist(a,b);
-    onFix({lat:a.lat+(b.lat-a.lat)*t, lng:a.lng+(b.lng-a.lng)*t, heading:bearing(a,b), speed:v});
+    onFix({lat:a.lat+(b.lat-a.lat)*t,lng:a.lng+(b.lng-a.lng)*t,heading:bearing(a,b),speed:v});
   };
-  tick(); const id=setInterval(tick,1000);
+  setChip('demo',true); tick(); const id=setInterval(tick,1000);
   return ()=>clearInterval(id);
 }
-
 function startPoll(url){
-  if(!/^https?:\/\//.test(url)){ status('위치 JSON 주소를 입력하세요','설정'); return ()=>{} }
   let alive=true;
   const tick=()=>fetch(url,{cache:'no-store'}).then(r=>r.json()).then(j=>{
     const lat=+j.lat, lng=+j.lng;
-    if(Number.isFinite(lat)&&Number.isFinite(lng)) onFix({lat,lng,heading:j.heading==null?NaN:+j.heading,speed:j.speed==null?NaN:+j.speed});
-  }).catch(()=>status('서버 응답 없음 (CORS 확인)','URL'));
+    if(Number.isFinite(lat)&&Number.isFinite(lng)){ setChip('poll',true); onFix({lat,lng,heading:j.heading==null?NaN:+j.heading,speed:j.speed==null?NaN:+j.speed}) }
+  }).catch(()=>{ setChip('poll',false); status('서버 응답이 없어요','연결') });
   tick(); const id=setInterval(()=>alive&&tick(),2000);
   return ()=>{ alive=false; clearInterval(id) };
 }
 
-/* ---------- start ---------- */
+/* ---------- connect ---------- */
 let wake=null;
-async function keepAwake(){ try{ wake = await navigator.wakeLock?.request('screen') }catch(e){} }
-document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible' && viewer) keepAwake() });
+async function keepAwake(){ try{ wake=await navigator.wakeLock?.request('screen') }catch(e){} }
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&viewer) keepAwake() });
 
-let loadedProv=null;
-$('btnStart').onclick = async ()=>{
-  cfg.key = $('key').value.trim(); cfg.poll = $('pollUrl').value.trim();
-  store.set('prov',cfg.prov); store.set('src',cfg.src); store.set('key_'+cfg.prov,cfg.key); store.set('poll',cfg.poll);
-  if(!cfg.key){ status('API 키를 입력하세요','설정'); return }
-  $('sheet').classList.remove('on');
-  stopSrc(); last=null; lastPano=null;
-  try{
-    if(!viewer || loadedProv!==cfg.prov){
-      if(loadedProv && loadedProv!==cfg.prov){ location.reload(); return }  // SDK 교체는 새로고침으로
-      status('지도 SDK 불러오는 중','준비');
-      viewer = cfg.prov==='kakao' ? await makeKakao(cfg.key) : await makeGoogle(cfg.key);
-      loadedProv = cfg.prov;
-      $('empty').style.display='none';
-    }
-  }catch(e){ status('키 또는 허용 도메인을 확인하세요','SDK 오류'); return }
+async function connect(src,url){
+  closeSheet(); stopSrc(); last=null; lastPano=null; speedKmh=0; setChip(src,false);
+  try{ await ensureViewer() }catch(e){ status('지도를 불러오지 못했어요. 잠시 후 다시 시도해 주세요','오류'); return }
+  store.set('src',src); if(url) store.set('poll',url);
   keepAwake();
-  stopSrc = cfg.src==='gps' ? startGps() : cfg.src==='poll' ? startPoll(cfg.poll) : startDemo();
-};
+  stopSrc = src==='gps'?startGps() : src==='poll'?startPoll(url) : startDemo();
+}
 
-if(!cfg.key) $('sheet').classList.add('on');
+document.querySelectorAll('.opt[data-src]').forEach(b=>b.addEventListener('click',()=>connect(b.dataset.src)));
+document.querySelectorAll('.opt[data-soon]').forEach(b=>b.addEventListener('click',()=>{ const n=$('note'); n.innerHTML=soon[b.dataset.soon]; n.classList.add('on'); n.scrollIntoView({behavior:'smooth',block:'nearest'}) }));
+$('pollUrl').value=store.get('poll','');
+$('btnPoll').addEventListener('click',()=>{ const u=$('pollUrl').value.trim(); if(/^https?:\/\//.test(u)) connect('poll',u) });
+$('btnConn').addEventListener('click',openSheet);
+
+const saved=store.get('src','');
+if(saved==='gps'||saved==='demo') connect(saved);
+else if(saved==='poll'&&store.get('poll','')) connect('poll',store.get('poll',''));
+else openSheet();
 }
 </script>
 </body>
