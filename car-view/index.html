@@ -359,6 +359,7 @@ function showLink(){
   $('btnSms').href='sms:?&body='+encodeURIComponent('실시간 차 위치를 공유했어요 '+shareLink(share));
   $('shareMsg').textContent=''; $('btnCopy').textContent='링크 복사';
   $('btnSend').hidden=!navigator.share;
+  loadKakaoShare().then(()=>{ if(!Kakao.isInitialized()) Kakao.init(KAKAO_KEY) }).catch(()=>{ $('btnKakao').hidden=true });
   const m=Math.max(0,Math.round((share.until-Date.now())/60000)); $('shareLeft').textContent='자동 종료까지 약 '+Math.floor(m/60)+'시간 '+(m%60)+'분';
   $('dlg').classList.add('on');
 }
@@ -466,9 +467,9 @@ function loadKakaoShare(){
   if(window.Kakao&&Kakao.Share) return Promise.resolve();
   return new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js'; s.onload=ok; s.onerror=()=>no(new Error('kakao')); document.head.append(s) });
 }
-$('btnKakao').addEventListener('click',async()=>{
+$('btnKakao').addEventListener('click',()=>{
+  if(!(window.Kakao&&Kakao.isInitialized())){ say('카카오톡 준비 중이에요. 잠시 후 다시 눌러 주세요.'); return }
   try{
-    await loadKakaoShare(); if(!Kakao.isInitialized()) Kakao.init(KAKAO_KEY);
     const url=$('shareUrl').value;
     Kakao.Share.sendDefault({objectType:'text',text:'실시간 차 위치를 공유했어요. 눌러서 차 안에서 보는 시점으로 확인하세요.',link:{mobileWebUrl:url,webUrl:url},buttonTitle:'차 시점 보기'});
     say('');
