@@ -418,7 +418,7 @@ async function beginShare(saved){
   return true;
 }
 function stopShare(){
-  if(share&&mq){ if(!mq.connected) mq.reconnect(); mq.publish(TOPIC+share.id,'',{qos:1,retain:true}) }
+  if(share&&mq){ const sh=share, c=mq; if(!c.connected) c.reconnect(); seal(sh.key,{off:true,t:Date.now()}).then(m=>c.publish(TOPIC+sh.id,m,{qos:1,retain:true})).catch(()=>c.publish(TOPIC+sh.id,'',{qos:1,retain:true})) }
   share=null; store.set('share',''); document.body.classList.remove('sharing'); $('dlg').classList.remove('on');
 }
 async function publishFix(f){
@@ -439,6 +439,7 @@ function startWatch(id,k){
       if(tp!==topic) return; const str=m.toString();
       if(!str){ setChip('watch',false); status('상대방이 공유를 끝냈어요','공유'); return }
       open_(key,str).then(j=>{
+        if(j.off){ lastT=0; setChip('watch',false); status('상대방이 공유를 끝냈어요','공유'); return }
         const age=Date.now()-(+j.t||0); lastT=+j.t||Date.now();
         onFix({lat:+j.lat,lng:+j.lng,heading:j.heading==null?NaN:+j.heading,speed:j.speed==null?NaN:+j.speed});
         setChip('watch',age<30000);
@@ -463,10 +464,11 @@ const ICON={
 function loadDevs(){ try{ const a=JSON.parse(store.get('devices','')||'[]'); return Array.isArray(a)?a.filter(d=>d&&d.id&&d.k):[] }catch(e){ return [] } }
 function saveDevs(a){ store.set('devices',JSON.stringify(a)) }
 const devStat={};   // id -> {t, off}
+function agoShort(t){ const s=Math.round((Date.now()-t)/1000); return s<60?'방금':s<3600?Math.round(s/60)+'분 전':s<86400?Math.round(s/3600)+'시간 전':Math.round(s/86400)+'일 전' }
 function agoText(st){
   if(!st) return '확인 중…';
-  if(st.off) return '공유 꺼짐';
-  if(!st.t) return '아직 위치 기록 없음';
+  if(st.off) return st.t?'공유 꺼짐 · '+agoShort(st.t):'공유 꺼짐';
+  if(!st.t) return '공유 기록 없음';
   const s=Math.round((Date.now()-st.t)/1000);
   if(s<30) return '지금 공유 중';
   if(s<3600) return Math.max(1,Math.round(s/60))+'분 전 위치';
@@ -505,7 +507,7 @@ async function probeDevs(){
   probeHandler=(tp,m)=>{
     const e=keys[tp]; if(!e) return; const str=m.toString();
     if(!str){ devStat[e.d.id]={off:true}; paintStat(e.d.id); return }
-    open_(e.key,str).then(j=>{ devStat[e.d.id]={t:+j.t||0}; paintStat(e.d.id) }).catch(()=>{ devStat[e.d.id]={t:0}; paintStat(e.d.id) });
+    open_(e.key,str).then(j=>{ devStat[e.d.id]=j.off?{off:true,t:+j.t||0}:{t:+j.t||0}; paintStat(e.d.id) }).catch(()=>{ devStat[e.d.id]={t:0}; paintStat(e.d.id) });
   };
   c.on('message',probeHandler);
   probeTopics=Object.keys(keys);
