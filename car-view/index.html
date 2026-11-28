@@ -266,8 +266,9 @@ const compass=h=>['북','북동','동','남동','남','남서','서','북서'][M
 function status(msg,strong){ const el=$('st'); el.textContent=''; if(strong){ const b=document.createElement('b'); b.textContent=strong+' '; el.append(b) } el.append(document.createTextNode(msg)) }
 const names={gps:'이 휴대폰 위치',demo:'둘러보기',poll:'내 서버',watch:'공유받은 위치'};
 function setChip(src,on){ $('srcName').textContent=names[src]||'연결 안 됨'; $('dot').classList.toggle('on',!!on) }
-function openSheet(){ $('sheet').classList.add('on'); renderDevs(); probeDevs() }
-function closeSheet(){ $('sheet').classList.remove('on'); endProbe() }
+let statTimer=null;
+function openSheet(){ $('sheet').classList.add('on'); renderDevs(); probeDevs(); clearInterval(statTimer); statTimer=setInterval(()=>loadDevs().forEach(d=>paintStat(d.id)),5000) }
+function closeSheet(){ $('sheet').classList.remove('on'); clearInterval(statTimer); endProbe() }
 
 const soon={
   benz:'<b>메르세데스-벤츠</b> — 벤츠의 차량 데이터 API는 현재 유럽·미국 중심의 사업자 제휴 방식이라, 국내 Mercedes me 계정으로 바로 연결하기 어려워요. 지금은 <b>차에 둔 이 휴대폰</b>으로 연결해 주세요.',
