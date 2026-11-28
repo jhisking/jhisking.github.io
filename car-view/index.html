@@ -417,7 +417,7 @@ async function beginShare(saved){
   return true;
 }
 function stopShare(){
-  if(share&&mq) mq.publish(TOPIC+share.id,'',{qos:1,retain:true});
+  if(share&&mq){ if(!mq.connected) mq.reconnect(); mq.publish(TOPIC+share.id,'',{qos:1,retain:true}) }
   share=null; store.set('share',''); document.body.classList.remove('sharing'); $('dlg').classList.remove('on');
 }
 async function publishFix(f){
@@ -509,6 +509,7 @@ async function probeDevs(){
   c.on('message',probeHandler);
   probeTopics=Object.keys(keys);
   probeTopics.forEach(t=>{ c.unsubscribe(t); c.subscribe(t,{qos:0}) });   // re-subscribe => retained message is delivered again
+  setTimeout(()=>{ devs.forEach(d=>{ if(!devStat[d.id]){ devStat[d.id]={t:0}; paintStat(d.id) } }) },5000);   // 5초 안에 소식 없으면 '기록 없음'
 }
 function endProbe(){
   if(!mq) return;
@@ -551,7 +552,7 @@ $('btnRotate').addEventListener('click',async()=>{ const u=share&&share.until; s
 /* ---------- connect ---------- */
 let wake=null;
 async function keepAwake(){ try{ wake=await navigator.wakeLock?.request('screen') }catch(e){} }
-document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&viewer) keepAwake() });
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState!=='visible') return; if(viewer) keepAwake(); if(mq&&!mq.connected) mq.reconnect() });
 
 async function connect(src,url,w){
   closeSheet(); stopSrc(); last=null; lastPano=null; speedKmh=0; if(viewer) viewer.clearPath(); setChip(src,false);
