@@ -451,7 +451,12 @@ $('btnStop').addEventListener('click',stopShare);
 const say=t=>$('shareMsg').textContent=t;
 $('btnCopy').addEventListener('click',async()=>{
   try{ await navigator.clipboard.writeText($('shareUrl').value); $('btnCopy').textContent='복사됨'; say('링크를 복사했어요. 메신저에 붙여넣어 보내세요.') }
-  catch(e){ $('shareUrl').select(); say('자동 복사가 안 돼요. 위 링크를 길게 눌러 복사해 주세요.') }
+  catch(e){
+    const i=$('shareUrl'); i.focus(); i.select(); i.setSelectionRange(0,i.value.length);
+    let ok=false; try{ ok=document.execCommand('copy') }catch(_){}
+    if(ok){ $('btnCopy').textContent='복사됨'; say('링크를 복사했어요. 메신저에 붙여넣어 보내세요.') }
+    else say('자동 복사가 안 돼요. 위 링크를 길게 눌러 복사해 주세요.')
+  }
 });
 $('btnSend').addEventListener('click',async()=>{
   try{ await navigator.share({title:'내 차 시점 거리뷰',text:'실시간 차 위치를 공유했어요',url:$('shareUrl').value}) }
@@ -474,6 +479,7 @@ const wl=parseShare(location.href);
 let savedShare=null; try{ savedShare=JSON.parse(store.get('share','')||'null') }catch(e){}
 const saved=store.get('src','');
 if(wl) connect('watch',null,wl);
+else if(new URLSearchParams(location.search).has('demo')) connect('demo');
 else if(saved==='gps'){ connect('gps').then(()=>{ if(savedShare&&savedShare.until>Date.now()) beginShare(savedShare); else store.set('share','') }) }
 else if(saved==='demo'){ store.set('share',''); connect(saved) }
 else if(saved==='poll'&&store.get('poll','')) connect('poll',store.get('poll',''));
