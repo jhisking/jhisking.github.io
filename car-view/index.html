@@ -17,6 +17,16 @@ LAYOUT 풀스크린 뷰 + 하단 HUD + 연결 선택 시트
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:#000;color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow:hidden}
 #view{position:fixed;inset:0;background:#0b0e10}
+#map{position:fixed;inset:0;display:none;background:#e9e6df}
+body.mapmode #map{display:block}body.mapmode #view,body.mapmode .shade{visibility:hidden}
+body.mapmode .hud{background:linear-gradient(transparent,#000c 45%)}
+.mode{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0b0f12cc}
+.mode button{border:0;border-radius:0;background:transparent;min-width:64px;padding:0 12px}
+.mode button[aria-pressed=true]{background:var(--acc);color:#001318;font-weight:700}
+.right{display:flex;gap:8px}
+#btnFollow{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(110px + env(safe-area-inset-bottom));display:none}
+body.mapmode.free #btnFollow{display:block}
+.car{width:34px;height:34px;transform-origin:50% 50%;filter:drop-shadow(0 2px 3px #0006)}
 .shade{position:fixed;inset:0;pointer-events:none;background:linear-gradient(#000c,transparent 14%,transparent 70%,#000e),radial-gradient(ellipse at 50% 45%,transparent 55%,#0008)}
 .hud{position:fixed;left:0;right:0;bottom:0;padding:12px max(16px,env(safe-area-inset-left)) calc(14px + env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:16px;pointer-events:none}
 .spd{font-size:clamp(40px,10vw,64px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
@@ -25,7 +35,7 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font:16px/1.5 sy
 .dir svg{width:34px;height:34px}
 .st{flex:1;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .st b{color:var(--acc);font-weight:600}
-.top{position:fixed;top:calc(10px + env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:center;gap:8px}
+.top{position:fixed;top:calc(10px + env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
 .chip{display:flex;align-items:center;gap:8px;padding:0 14px;min-height:40px;border-radius:999px;background:#0b0f12cc;border:1px solid var(--line);font-size:14px}
 .chip i{width:8px;height:8px;border-radius:50%;background:var(--dim)}.chip i.on{background:#3ddc84}
 button{font:inherit;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:#0b0f12cc;color:var(--ink);cursor:pointer}
@@ -57,11 +67,16 @@ code{color:var(--acc);font-size:13px;overflow-wrap:anywhere}
 </head>
 <body>
 <div id="view"></div>
+<div id="map"></div>
 <div class="shade"></div>
+<button id="btnFollow">내 차로 이동</button>
 
 <div class="top">
   <div class="chip"><i id="dot"></i><span id="srcName">연결 안 됨</span></div>
-  <button id="btnConn">연결 변경</button>
+  <div class="right">
+    <div class="mode" role="group" aria-label="보기 전환"><button id="mRv" aria-pressed="true">로드뷰</button><button id="mMap" aria-pressed="false">지도</button></div>
+    <button id="btnConn">연결 변경</button>
+  </div>
 </div>
 
 <div class="hud">
@@ -181,7 +196,22 @@ async function ensureViewer(){
   const rv=new kakao.maps.Roadview($('view')), client=new kakao.maps.RoadviewClient();
   let cur=null, heading=0;
   kakao.maps.event.addListener(rv,'init',()=>rv.setViewpoint({pan:heading,tilt:0,zoom:0}));
+  const map=new kakao.maps.Map($('map'),{center:new kakao.maps.LatLng(37.5665,126.978),level:3});
+  const carEl=document.createElement('div');
+  carEl.innerHTML='<svg class="car" viewBox="0 0 34 34"><circle cx="17" cy="17" r="15" fill="#fff"/><circle cx="17" cy="17" r="15" fill="none" stroke="#0a7f96" stroke-width="2"/><path d="M17 6 L24 25 L17 21 L10 25 Z" fill="#0a7f96"/></svg>';
+  const car=new kakao.maps.CustomOverlay({content:carEl,yAnchor:.5,xAnchor:.5,zIndex:3});
+  const line=new kakao.maps.Polyline({map,path:[],strokeWeight:5,strokeColor:'#0a7f96',strokeOpacity:.75});
+  kakao.maps.event.addListener(map,'dragstart',()=>{ following=false; document.body.classList.add('free') });
+  let carPos=null;
   viewer={
+    rv, map,
+    place(p){ const ll=new kakao.maps.LatLng(p.lat,p.lng); carPos=ll;
+      if(!car.getMap()) car.setMap(map); car.setPosition(ll);
+      const path=line.getPath(); path.push(ll); if(path.length>2000) path.shift(); line.setPath(path);
+      if(following&&mode==='map') map.panTo(ll) },
+    clearPath(){ line.setPath([]) },
+    follow(){ following=true; document.body.classList.remove('free'); if(carPos) map.setCenter(carPos) },
+    car(h){ const svg=carEl.firstChild; if(svg) svg.style.transform='rotate('+h.toFixed(1)+'deg)' },
     goTo(p,done){ const ll=new kakao.maps.LatLng(p.lat,p.lng);
       client.getNearestPanoId(ll,50,id=>{ if(id===null){ done(false); return } if(id!==cur){ cur=id; rv.setPanoId(id,ll) } done(true) }) },
     look(h){ heading=h; try{ rv.setViewpoint({pan:h,tilt:0,zoom:0}) }catch(e){} }
@@ -190,6 +220,7 @@ async function ensureViewer(){
 }
 
 /* ---------- motion engine ---------- */
+let mode='rv', following=true;
 let last=null, lastPano=null, lastPanoT=0, target=0, shown=0, speedKmh=0, stopSrc=()=>{};
 function onFix(f){
   const now=performance.now(), p={lat:f.lat,lng:f.lng};
@@ -202,6 +233,7 @@ function onFix(f){
     if(d<1&&spd<0.5) speedKmh=0;
   } else if(Number.isFinite(f.heading)) target=f.heading;
   last={p,t:now};
+  viewer.place(p);
   if(!lastPano||(dist(lastPano,p)>=8&&now-lastPanoT>700)){
     lastPano=p; lastPanoT=now;
     viewer.goTo(p,ok=>ok?status(speedKmh>3?'주행 중':'정차 중','●'):status('이 근처는 로드뷰 사진이 없어요','범위 밖'));
@@ -211,7 +243,7 @@ function onFix(f){
 setInterval(()=>{
   if(!viewer) return;
   const d=angDiff(shown,target); if(Math.abs(d)<0.5) return;
-  shown=(shown+d*0.25+360)%360; viewer.look(shown);
+  shown=(shown+d*0.25+360)%360; viewer.look(shown); viewer.car(shown);
   $('hdg').textContent=Math.round(shown)+'° '+compass(shown);
   $('needle').setAttribute('transform','rotate('+shown.toFixed(1)+' 20 20)');
 },80);
@@ -232,7 +264,7 @@ function startDemo(){
   const tick=()=>{
     along+=v;
     while(seg<route.length-1&&along>dist(route[seg],route[seg+1])){ along-=dist(route[seg],route[seg+1]); seg++ }
-    if(seg>=route.length-1){ seg=0; along=0; last=null; lastPano=null }
+    if(seg>=route.length-1){ seg=0; along=0; last=null; lastPano=null; viewer.clearPath() }
     const a=route[seg], b=route[seg+1], t=along/dist(a,b);
     onFix({lat:a.lat+(b.lat-a.lat)*t,lng:a.lng+(b.lng-a.lng)*t,heading:bearing(a,b),speed:v});
   };
@@ -255,8 +287,9 @@ async function keepAwake(){ try{ wake=await navigator.wakeLock?.request('screen'
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&viewer) keepAwake() });
 
 async function connect(src,url){
-  closeSheet(); stopSrc(); last=null; lastPano=null; speedKmh=0; setChip(src,false);
+  closeSheet(); stopSrc(); last=null; lastPano=null; speedKmh=0; if(viewer) viewer.clearPath(); setChip(src,false);
   try{ await ensureViewer() }catch(e){ status('지도를 불러오지 못했어요. 잠시 후 다시 시도해 주세요','오류'); return }
+  setMode(store.get('mode','rv'));
   store.set('src',src); if(url) store.set('poll',url);
   keepAwake();
   stopSrc = src==='gps'?startGps() : src==='poll'?startPoll(url) : startDemo();
@@ -267,6 +300,16 @@ document.querySelectorAll('.opt[data-soon]').forEach(b=>b.addEventListener('clic
 $('pollUrl').value=store.get('poll','');
 $('btnPoll').addEventListener('click',()=>{ const u=$('pollUrl').value.trim(); if(/^https?:\/\//.test(u)) connect('poll',u) });
 $('btnConn').addEventListener('click',openSheet);
+function setMode(m){
+  mode=m; store.set('mode',m);
+  document.body.classList.toggle('mapmode',m==='map');
+  $('mRv').setAttribute('aria-pressed',m==='rv'); $('mMap').setAttribute('aria-pressed',m==='map');
+  if(!viewer) return;
+  setTimeout(()=>{ if(m==='map'){ viewer.map.relayout(); viewer.follow() } else viewer.rv.relayout() },30);
+}
+$('mRv').addEventListener('click',()=>setMode('rv'));
+$('mMap').addEventListener('click',()=>setMode('map'));
+$('btnFollow').addEventListener('click',()=>viewer&&viewer.follow());
 
 const saved=store.get('src','');
 if(saved==='gps'||saved==='demo') connect(saved);
