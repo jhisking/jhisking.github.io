@@ -17,6 +17,18 @@ LAYOUT 풀스크린 뷰 + 하단 HUD + 연결 선택 시트
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:#000;color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow:hidden}
 #view{position:fixed;inset:0;background:#0b0e10}
+.pri{background:var(--acc);color:#001318;border-color:var(--acc);font-weight:700}
+#btnShare,#shareChip{display:none}
+body.src-gps #btnShare{display:block}body.sharing #btnShare{display:none}
+body.sharing #shareChip{display:flex}
+#shareChip{align-items:center;gap:8px;background:#b3261e;border-color:#b3261e;color:#fff;font-weight:600}
+#shareChip i{width:8px;height:8px;border-radius:50%;background:#fff;animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){#shareChip i{animation:none}}
+.dlg{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;padding:16px}
+.dlg.on{display:flex}
+.box{width:100%;max-width:480px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px 20px calc(18px + env(safe-area-inset-bottom))}
+.box h2{margin:0 0 6px;font-size:20px}.box p,.box li{color:var(--dim);font-size:14px}.box ul{padding-left:18px;margin:10px 0}
+.box .row{display:flex;gap:8px;margin-top:12px}.box .row button{flex:1}
 #map{position:fixed;inset:0;display:none;background:#e9e6df}
 body.mapmode #map{display:block}body.mapmode #view,body.mapmode .shade{visibility:hidden}
 body.mapmode .hud{background:linear-gradient(transparent,#000c 45%)}
@@ -72,7 +84,11 @@ code{color:var(--acc);font-size:13px;overflow-wrap:anywhere}
 <button id="btnFollow">내 차로 이동</button>
 
 <div class="top">
-  <div class="chip"><i id="dot"></i><span id="srcName">연결 안 됨</span></div>
+  <div class="right">
+    <div class="chip"><i id="dot"></i><span id="srcName">연결 안 됨</span></div>
+    <button id="btnShare">위치 공유</button>
+    <button id="shareChip"><i></i>위치 공유 중</button>
+  </div>
   <div class="right">
     <div class="mode" role="group" aria-label="보기 전환"><button id="mRv" aria-pressed="true">로드뷰</button><button id="mMap" aria-pressed="false">지도</button></div>
     <button id="btnConn">연결 변경</button>
@@ -88,6 +104,29 @@ code{color:var(--acc);font-size:13px;overflow-wrap:anywhere}
     </div>
   </div>
   <div class="st" id="st">대기 중</div>
+</div>
+
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-label="위치 공유">
+ <div class="box">
+  <div id="dlgAsk">
+   <h2>이 휴대폰 위치를 공유할까요?</h2>
+   <p>링크를 받은 사람은 이 휴대폰의 실시간 위치와 진행 방향을 보게 돼요.</p>
+   <ul>
+    <li>공유 중에는 화면 위에 빨간 <b>위치 공유 중</b> 표시가 계속 보여요.</li>
+    <li>언제든 공유를 중지할 수 있고, 4시간 뒤 자동으로 꺼져요.</li>
+    <li>위치는 암호화돼 전달되고, 링크가 없으면 볼 수 없어요.</li>
+   </ul>
+   <div class="row"><button id="dlgNo">취소</button><button class="pri" id="dlgYes">공유 시작</button></div>
+  </div>
+  <div id="dlgLink" hidden>
+   <h2>공유 링크</h2>
+   <p>보여주고 싶은 사람에게만 보내 주세요. 링크를 가진 사람은 누구나 볼 수 있어요.</p>
+   <input id="shareUrl" readonly>
+   <div class="row"><button id="btnCopy">링크 복사</button><button class="pri" id="btnSend">보내기</button></div>
+   <div class="row"><button id="btnStop">공유 중지</button><button id="dlgClose">닫기</button></div>
+   <p id="shareLeft"></p>
+  </div>
+ </div>
 </div>
 
 <section class="sheet" id="sheet" aria-label="연결 선택">
@@ -106,6 +145,20 @@ code{color:var(--acc);font-size:13px;overflow-wrap:anywhere}
       <div><b>먼저 둘러보기</b><span>광화문 → 시청 → 숭례문을 가상으로 달려봐요.</span></div>
       <em class="tag">체험</em>
     </button>
+  </div>
+
+  <div class="sec">다른 사람 휴대폰</div>
+  <div class="opts">
+    <button class="opt" id="optWatch">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="8" width="16" height="30" rx="4" fill="#1d2a31"/><rect x="26" y="8" width="16" height="30" rx="4" fill="#1d2a31"/><path d="M14 23 H34" stroke="#4fd1e8" stroke-width="2.5" stroke-dasharray="3 3"/><circle cx="34" cy="23" r="3" fill="#4fd1e8"/></svg>
+      <div><b>공유받은 위치 보기</b><span>상대방이 보낸 공유 링크로 그 차의 시점을 봐요.</span></div>
+      <em class="tag go">링크</em>
+    </button>
+  </div>
+  <div class="note" id="watchNote">
+    상대방이 차에 둔 폰에서 <b>차에 둔 이 휴대폰</b>으로 연결한 뒤 <b>[위치 공유]</b>를 누르면 링크가 만들어져요. 받은 링크를 열면 바로 보이고, 아래에 붙여넣어도 돼요.
+    <input id="watchUrl" inputmode="url" placeholder="공유 링크 붙여넣기">
+    <button class="pri" id="btnWatch">이 링크로 보기</button>
   </div>
 
   <div class="sec">자동차 계정으로 연결</div>
@@ -167,7 +220,7 @@ const compass=h=>['북','북동','동','남동','남','남서','서','북서'][M
 
 /* ---------- UI helpers ---------- */
 function status(msg,strong){ const el=$('st'); el.textContent=''; if(strong){ const b=document.createElement('b'); b.textContent=strong+' '; el.append(b) } el.append(document.createTextNode(msg)) }
-const names={gps:'이 휴대폰 GPS',demo:'둘러보기',poll:'내 서버'};
+const names={gps:'이 휴대폰 GPS',demo:'둘러보기',poll:'내 서버',watch:'공유받은 위치'};
 function setChip(src,on){ $('srcName').textContent=names[src]||'연결 안 됨'; $('dot').classList.toggle('on',!!on) }
 const openSheet=()=>$('sheet').classList.add('on');
 const closeSheet=()=>$('sheet').classList.remove('on');
@@ -253,7 +306,7 @@ function startGps(){
   if(!('geolocation' in navigator)){ status('이 브라우저는 위치를 지원하지 않아요','오류'); return ()=>{} }
   status('위치 권한을 허용해 주세요','GPS');
   const id=navigator.geolocation.watchPosition(
-    pos=>{ setChip('gps',true); onFix({lat:pos.coords.latitude,lng:pos.coords.longitude,heading:pos.coords.heading??NaN,speed:pos.coords.speed??NaN}) },
+    pos=>{ setChip('gps',true); const f={lat:pos.coords.latitude,lng:pos.coords.longitude,heading:pos.coords.heading??NaN,speed:pos.coords.speed??NaN}; onFix(f); publishFix(f) },
     err=>{ setChip('gps',false); status(err.code===1?'위치 권한이 꺼져 있어요. 브라우저 설정에서 허용해 주세요':'위치를 찾는 중이에요','GPS') },
     {enableHighAccuracy:true,maximumAge:0,timeout:20000});
   return ()=>navigator.geolocation.clearWatch(id);
@@ -281,18 +334,84 @@ function startPoll(url){
   return ()=>{ alive=false; clearInterval(id) };
 }
 
+/* ---------- 위치 공유 (암호화 후 공개 MQTT 중계) ---------- */
+const BROKER='wss://broker.hivemq.com:8884/mqtt', TOPIC='carview/v1/';
+let mq=null, share=null;
+const b64u={
+  enc:b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),
+  dec:s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0))
+};
+const importKey=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
+async function seal(key,obj){ const iv=crypto.getRandomValues(new Uint8Array(12)); const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(obj))); return b64u.enc(iv)+'.'+b64u.enc(ct) }
+async function open_(key,str){ const [iv,ct]=str.split('.'); const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u.dec(iv)},key,b64u.dec(ct)); return JSON.parse(new TextDecoder().decode(pt)) }
+function loadMqtt(){ if(window.mqtt) return Promise.resolve(); return new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js'; s.onload=ok; s.onerror=()=>no(new Error('mqtt')); document.head.append(s) }) }
+async function getMq(){ await loadMqtt(); if(!mq) mq=mqtt.connect(BROKER,{reconnectPeriod:3000,connectTimeout:10000,clean:true}); return mq }
+
+const shareLink=sh=>location.origin+location.pathname+'?w='+sh.id+'#k='+sh.k;
+function showLink(){
+  $('dlgAsk').hidden=true; $('dlgLink').hidden=false; $('shareUrl').value=shareLink(share);
+  const m=Math.max(0,Math.round((share.until-Date.now())/60000)); $('shareLeft').textContent='자동 종료까지 약 '+Math.floor(m/60)+'시간 '+(m%60)+'분';
+  $('dlg').classList.add('on');
+}
+async function beginShare(saved){
+  const raw=saved?b64u.dec(saved.k):crypto.getRandomValues(new Uint8Array(16));
+  const sh=saved||{id:b64u.enc(crypto.getRandomValues(new Uint8Array(12))),k:b64u.enc(raw),until:Date.now()+4*3600e3};
+  try{ await getMq() }catch(e){ status('공유 서버에 연결하지 못했어요','공유'); return false }
+  share={...sh,key:await importKey(raw),lastSent:0};
+  store.set('share',JSON.stringify(sh)); document.body.classList.add('sharing');
+  return true;
+}
+function stopShare(){
+  if(share&&mq) mq.publish(TOPIC+share.id,'',{qos:1,retain:true});
+  share=null; store.set('share',''); document.body.classList.remove('sharing'); $('dlg').classList.remove('on');
+}
+async function publishFix(f){
+  if(!share||!mq) return;
+  const now=Date.now(); if(now>share.until){ stopShare(); return }
+  if(now-share.lastSent<1000) return; share.lastSent=now;
+  const msg=await seal(share.key,{lat:f.lat,lng:f.lng,heading:Number.isFinite(f.heading)?f.heading:null,speed:Number.isFinite(f.speed)?f.speed:null,t:now});
+  mq.publish(TOPIC+share.id,msg,{qos:0,retain:true});
+}
+
+function startWatch(id,k){
+  let lastT=0, handler=null, c=null;
+  const topic=TOPIC+id;
+  status('상대방 위치를 기다리는 중','공유');
+  (async()=>{
+    const key=await importKey(b64u.dec(k)); c=await getMq();
+    handler=(tp,m)=>{
+      if(tp!==topic) return; const str=m.toString();
+      if(!str){ setChip('watch',false); status('상대방이 공유를 끝냈어요','공유'); return }
+      open_(key,str).then(j=>{
+        const age=Date.now()-(+j.t||0); lastT=+j.t||Date.now();
+        onFix({lat:+j.lat,lng:+j.lng,heading:j.heading==null?NaN:+j.heading,speed:j.speed==null?NaN:+j.speed});
+        setChip('watch',age<30000);
+        if(age>=30000) status('마지막 위치 · '+Math.round(age/60000)+'분 전','공유');
+      }).catch(()=>status('링크가 올바르지 않아요','오류'));
+    };
+    c.on('message',handler); c.subscribe(topic,{qos:0});
+  })().catch(()=>status('공유 서버에 연결하지 못했어요','오류'));
+  const iv=setInterval(()=>{ if(lastT&&Date.now()-lastT>30000){ setChip('watch',false); status('상대방 위치가 '+Math.max(1,Math.round((Date.now()-lastT)/60000))+'분째 업데이트 없음','공유') } },5000);
+  return ()=>{ clearInterval(iv); if(c){ c.unsubscribe(topic); if(handler) c.removeListener('message',handler) } };
+}
+function parseShare(u){
+  try{ const url=new URL(u,location.href); const id=url.searchParams.get('w'); const k=(url.hash.match(/k=([\w-]+)/)||[])[1]; return id&&k?{id,k}:null }catch(e){ return null }
+}
+
 /* ---------- connect ---------- */
 let wake=null;
 async function keepAwake(){ try{ wake=await navigator.wakeLock?.request('screen') }catch(e){} }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&viewer) keepAwake() });
 
-async function connect(src,url){
+async function connect(src,url,w){
   closeSheet(); stopSrc(); last=null; lastPano=null; speedKmh=0; if(viewer) viewer.clearPath(); setChip(src,false);
   try{ await ensureViewer() }catch(e){ status('지도를 불러오지 못했어요. 잠시 후 다시 시도해 주세요','오류'); return }
   setMode(store.get('mode','rv'));
-  store.set('src',src); if(url) store.set('poll',url);
+  if(src!=='watch'){ store.set('src',src); if(url) store.set('poll',url) }
+  if(src!=='gps'&&share) stopShare();
+  document.body.classList.toggle('src-gps',src==='gps');
   keepAwake();
-  stopSrc = src==='gps'?startGps() : src==='poll'?startPoll(url) : startDemo();
+  stopSrc = src==='gps'?startGps() : src==='poll'?startPoll(url) : src==='watch'?startWatch(w.id,w.k) : startDemo();
 }
 
 document.querySelectorAll('.opt[data-src]').forEach(b=>b.addEventListener('click',()=>connect(b.dataset.src)));
@@ -311,8 +430,23 @@ $('mRv').addEventListener('click',()=>setMode('rv'));
 $('mMap').addEventListener('click',()=>setMode('map'));
 $('btnFollow').addEventListener('click',()=>viewer&&viewer.follow());
 
+$('optWatch').addEventListener('click',()=>{ $('watchNote').classList.add('on'); $('watchUrl').focus() });
+$('btnWatch').addEventListener('click',()=>{ const w=parseShare($('watchUrl').value.trim()); if(w){ history.replaceState(null,'','?w='+w.id+'#k='+w.k); connect('watch',null,w) } else status('공유 링크가 아니에요','오류') });
+$('btnShare').addEventListener('click',()=>{ $('dlgAsk').hidden=false; $('dlgLink').hidden=true; $('dlg').classList.add('on') });
+$('shareChip').addEventListener('click',()=>share&&showLink());
+$('dlgNo').addEventListener('click',()=>$('dlg').classList.remove('on'));
+$('dlgClose').addEventListener('click',()=>$('dlg').classList.remove('on'));
+$('dlgYes').addEventListener('click',async()=>{ if(await beginShare()) showLink(); else $('dlg').classList.remove('on') });
+$('btnStop').addEventListener('click',stopShare);
+$('btnCopy').addEventListener('click',async()=>{ try{ await navigator.clipboard.writeText($('shareUrl').value); $('btnCopy').textContent='복사됨' }catch(e){ $('shareUrl').select() } });
+$('btnSend').addEventListener('click',async()=>{ try{ await navigator.share({title:'내 차 시점 거리뷰',text:'실시간 위치를 공유했어요',url:$('shareUrl').value}) }catch(e){ $('btnCopy').click() } });
+
+const wl=parseShare(location.href);
+let savedShare=null; try{ savedShare=JSON.parse(store.get('share','')||'null') }catch(e){}
 const saved=store.get('src','');
-if(saved==='gps'||saved==='demo') connect(saved);
+if(wl) connect('watch',null,wl);
+else if(saved==='gps'){ connect('gps').then(()=>{ if(savedShare&&savedShare.until>Date.now()) beginShare(savedShare); else store.set('share','') }) }
+else if(saved==='demo') connect(saved);
 else if(saved==='poll'&&store.get('poll','')) connect('poll',store.get('poll',''));
 else openSheet();
 }
